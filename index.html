@@ -111,7 +111,6 @@ button{font-family:inherit;cursor:pointer}
 @keyframes nlp{0%,100%{box-shadow:0 0 0 0 rgba(249,115,22,.6)}50%{box-shadow:0 0 0 8px rgba(249,115,22,0)}}
 .snote.hot{color:#ea580c;font-size:1rem;font-weight:900}
 @media(prefers-reduced-motion:reduce){.newb,.nl.hot{animation:none}}
-#disc-bar{display:none;background:var(--card);color:#ea580c;text-align:center;font-weight:900;font-size:.9rem;padding:7px 10px;border-top:1px dashed var(--line)}
 </style></head><body>
  
 <div id="closed-bar">🔒 المطعم مغلق حالياً — الطلب من 12 ظهراً حتى 2 فجراً</div>
@@ -139,7 +138,7 @@ button{font-family:inherit;cursor:pointer}
 <p style="color:var(--sub)">مواعيد الطلب: 12 ظهراً حتى 2 فجراً</p>
 </div>
  
-<div id="cart-bar-container"><div id="cart-summary-items"></div><div id="disc-bar"></div><div id="cart-bar" onclick="openOrder()"><span>🛒 عرض السلة (<span id="cart-count">0</span>)</span><span id="cart-total">0 LE</span></div></div>
+<div id="cart-bar-container"><div id="cart-summary-items"></div><div id="cart-bar" onclick="openOrder()"><span>🛒 عرض السلة (<span id="cart-count">0</span>)</span><span id="cart-total">0 LE</span></div></div>
  
 <div id="order-modal"><div class="om">
 <h2 style="text-align:center;font-weight:900;color:#c2410c;font-size:1.5rem">مراجعة الطلب</h2>
@@ -163,7 +162,7 @@ button{font-family:inherit;cursor:pointer}
 <div class="tr" id="disc-hint" style="display:none;color:#ea580c;font-weight:900"><span id="disc-hint-t"></span></div>
 <div class="tr" id="fee-row"><span>مصاريف التوصيل 🛵</span><span id="delivery-fee">—</span></div>
 <div style="text-align:center;font-weight:900;font-size:1.4rem;color:#c2410c;margin:18px 0"><span id="grand-label">الإجمالي الكلي</span>: <span id="grand-total">0</span> LE</div>
-<button id="btn-send" onclick="sendOrder()" style="width:100%;color:#fff;padding:18px;border-radius:12px;font-weight:900;font-size:1.1rem;border:none">تأكيد وإرسال واتساب</button>
+<button id="btn-send" onclick="sendWA()" style="width:100%;color:#fff;padding:18px;border-radius:12px;font-weight:900;font-size:1.1rem;border:none">تأكيد وإرسال واتساب</button>
 <button onclick="closeOrder()" style="width:100%;background:none;color:var(--sub);padding:12px;margin-top:8px;border:none;font-weight:700">رجوع للقائمة</button>
 </div></div>
  
@@ -173,7 +172,6 @@ button{font-family:inherit;cursor:pointer}
 <h2 id="sh-name" class="sh-name"></h2>
 <p id="sh-desc" style="color:var(--sub);font-weight:700;margin-top:4px"></p>
 <div id="sh-sizes-wrap"><div class="sh-h">اختر المقاس <span class="req">مطلوب</span></div><div id="sh-sizes"></div></div>
-<div id="sh-stuff-wrap" style="display:none"><div class="sh-h">حشو أطراف 🧀</div><div id="sh-stuff" class="opt" onclick="P.stuff=!P.stuff;refreshSheet()"><span class="rad"></span><span>أضف حشو أطراف</span><span class="opt-p" id="sh-stuff-p"></span></div></div>
 <div id="sh-extras-wrap" class="sh-ex"><div class="sh-h">تُطلب معها عادةً</div><div id="sh-extras"></div></div>
 <div class="sh-h">ملاحظات على الصنف</div>
 <textarea id="sh-note" class="note-input" style="height:70px;resize:none" placeholder="مثال: بدون بصل..."></textarea>
@@ -183,7 +181,7 @@ button{font-family:inherit;cursor:pointer}
 <button id="sh-add" class="add-btn" onclick="addProd()">أضف للسلة</button></div>
 </div>
 <div id="install-popup"><div class="ip-card"><button class="ip-x" onclick="closeInstallPopup()" aria-label="إغلاق">✕</button><div class="ip-icon">📲</div><div class="ip-title">نزّل تطبيق Kرانش</div><div class="ip-text">اطلب أسرع وشوف المنيو في أي وقت من شاشة موبايلك الرئيسية، من غير ما تفتح المتصفح.</div><button id="popup-install-btn" class="ip-btn">تنزيل التطبيق</button></div></div>
-<div id="promo" onclick="hidePromo()"><div class="big">🎉 خصم 10% 🎉</div></div>
+<div id="promo" onclick="hidePromo()"><div class="big">🎉 خصم الافتتاح 10% 🎉</div><div class="sm">على الطلبات من 200 جنيه فأكثر</div><div class="sm">عروض الـ 150 ج خارج الخصم</div></div>
 <div id="ck-toast"></div>
  
 <script>
@@ -203,9 +201,8 @@ const CATS=[
 ['risotto','🍚','فتة','#bbf7d0,#16a34a'],['tortilla','🌮','ملفوف','#fed7aa,#ea580c'],
 ['fries','🍟','البطاطس','#fef08a,#eab308'],['kids','🧒','وجبات الأطفال','#bae6fd,#0ea5e9'],
 ['addons','➕','كومبو وإضافات','#e9d5ff,#9333ea']];
-const NOTE={pizza:'حشو أطراف: +30 للوسط / +40 للكبير',offers:'هتاكل من عند Kرانش بـ 150 جنيه بس! 🔥',meals:'جميع الوجبات تحتوي على: ارز - كول سلو - ثومية - عيش',kids:'وجبات الأطفال: بطاطس + عصير + خبز'};
+const NOTE={offers:'هتاكل من عند Kرانش بـ 150 جنيه بس! 🔥',meals:'جميع الوجبات تحتوي على: ارز - كول سلو - ثومية - عيش',kids:'وجبات الأطفال: بطاطس + عصير + خبز'};
 const PRE={pizza:'بيتزا ',crepe:'كريب ',meals:'وجبة ',grill:'مشوي ',kids:'وجبة أطفال ',sandwich:'ساندويتش ',pasta:'مكرونة ',risotto:'فتة ',tortilla:'ملفوف ',addons:'إضافة '};
-const STUFF={'وسط':30,'كبير':40};
 const M=(a,d)=>a.map(([n,p])=>({n,p,d}));
 const MK=a=>a.flatMap(([n,m,l])=>[{n:n+' (وسط)',p:m},{n:n+' (كبير)',p:l}]);
 const pz=[['مارجريتا',75,95,120],['خضروات',80,100,125],['تشيكن سوبريم',95,130,175],['تشيكن رانش',105,140,185],['تشيكن باربيكيو',105,140,185],['تشيكن فاير',110,150,190],['تشيكن سموكي',110,150,190],['كرانش رانش',110,140,190],['كرانش باربيكيو',110,140,190],['كرانش ديناميت',115,150,195],['4 سيزون تشيز',110,150,195],['سموكي بيف',100,130,180],['بيبروني',95,120,170],['ميكس بيف',110,150,190],['كيري بسطرمة',105,140,180],['تونة',100,130,180]];
@@ -285,16 +282,13 @@ function prodRow(key,g,gi){const base=g.single?g.item.n:g.base;
  
 // ===== الكارت =====
 let cart={},P=null;
-function addLine(id,name,price,qty,cat,note){if(cat!==OFFER_CAT)showPromo();const k=id+'|'+(note||'');
+function addLine(id,name,price,qty,cat,note){showPromo();const k=id+'|'+(note||'');
  if(!cart[k])cart[k]={id,name,price,qty:0,note:note||'',cat};cart[k].qty+=qty;sync()}
 function sync(){let q=0,t=0,h='';Object.keys(cart).forEach((k,i)=>{const c=cart[k];q+=c.qty;t+=c.qty*c.price;
  h+=`<span class="summary-chip">${c.qty}x ${prefix(c.cat,c.name)}${esc(c.name)}<span class="remove-chip-btn" onclick="event.stopPropagation();rmItem(${i})">✖</span></span>`});
  $('cart-summary-items').innerHTML=h;
- $('cart-count').innerText=q;$('cart-total').innerText=t+' LE';$('cart-bar-container').style.display=q?'flex':'none';discBar()}
+ $('cart-count').innerText=q;$('cart-total').innerText=t+' LE';$('cart-bar-container').style.display=q?'flex':'none'}
 let promoShown=false,promoT=null;
-function discBar(){const b=$('disc-bar');if(!b)return;const e=eligible();
- if(!DISC_ON||e<=0){b.style.display='none';return}
- b.style.display='block';b.innerText=e>=MIN_DISC?'🎉 تم تفعيل خصم 10%':'متبقي '+(MIN_DISC-e)+' جنيه للحصول على خصم 10%'}
 function showPromo(){if(!DISC_ON||promoShown)return;promoShown=true;$('promo').classList.add('show');setTimeout(burst,280);promoT=setTimeout(hidePromo,7000)}
 function hidePromo(){clearTimeout(promoT);$('promo').classList.remove('show')}
 function burst(){const cx=innerWidth/2,cy=56,cols=['#fff','#fde047','#fb7185','#34d399','#60a5fa','#f97316'];
@@ -309,7 +303,7 @@ function toast(m){const t=$('ck-toast');t.innerText=m;t.classList.add('show');cl
 // ===== شاشة الصنف =====
 function openProd(key,gi){
  const g=G[key][gi],base=g.single?g.item.n:g.base;
- P={key,g,sel:g.single?0:(g.variants.length==1?0:-1),qty:1,stuff:false};
+ P={key,g,sel:g.single?0:(g.variants.length==1?0:-1),qty:1};
  $('sh-hero').innerHTML=thumb(key,base,'sh-img');{const im=$('sh-hero').querySelector('img[data-s]');if(im){im.fetchPriority='high';imgGo(im)}}$('sh-name').innerText=base;
  $('sh-desc').innerText=g.single&&g.item.d?'يشمل: '+g.item.d:'';
  $('sh-sizes-wrap').style.display=g.single?'none':'block';
@@ -335,23 +329,18 @@ function closeOrder(){$('order-modal').style.display='none';ovClosed('order')}
 function toggleEx(b){const was=b.classList.contains('sel');
  b.parentElement.querySelectorAll('.xchip').forEach(c=>c.classList.remove('sel'));if(!was)b.classList.add('sel');refreshSheet()}
 function shQty(d){P.qty=Math.max(1,Math.min(99,P.qty+d));$('sh-qty').innerText=P.qty;refreshSheet()}
-function stuffPrice(){return P&&P.key==='pizza'&&P.sel>=0?(STUFF[P.g.variants[P.sel].size]||0):0}
 function refreshSheet(){
- const sp=stuffPrice();if(!sp)P.stuff=false;
- $('sh-stuff-wrap').style.display=sp?'block':'none';
- $('sh-stuff').classList.toggle('sel',P.stuff);$('sh-stuff-p').innerText='+'+sp+' LE';
  document.querySelectorAll('#sh-sizes .opt').forEach((o,j)=>o.classList.toggle('sel',j===P.sel));
  const b=$('sh-add');
  if(P.sel<0){b.disabled=true;b.innerText='اختر المقاس';return}
  if(!isOpen()){b.disabled=true;b.innerText='مغلق حالياً';return}
- let u=(P.g.single?P.g.item:P.g.variants[P.sel].item).p+(P.stuff?sp:0);
+ let u=(P.g.single?P.g.item:P.g.variants[P.sel].item).p;
  document.querySelectorAll('#sh-extras .xchip.sel').forEach(c=>u+=+c.dataset.price);
  b.disabled=false;b.innerText=`أضف للسلة · ${u*P.qty} LE`}
 function addProd(){
  if(P.sel<0||!isOpen())return;
  const v=P.g.single?{item:P.g.item,idx:P.g.idx}:P.g.variants[P.sel];
  addLine(`id_${P.key}_${v.idx}`,v.item.n,v.item.p,P.qty,P.key,$('sh-note').value.trim());
- if(P.stuff){const z=P.g.variants[P.sel].size;addLine('stuff_'+z,'حشو أطراف ('+z+')',STUFF[z],P.qty,'addons','')}
  document.querySelectorAll('#sh-extras .xchip.sel').forEach(c=>addLine(c.dataset.id,c.dataset.name,+c.dataset.price,P.qty,'addons',''));
  closeProd();toast('تمت الإضافة للسلة ✅')}
  
@@ -372,7 +361,7 @@ function setOT(t){OT=t;$('ot-list').style.display='none';$('ot-cur').style.displ
 const DISC_ON=true,DISC=0.10,MIN_DISC=200,DISC_DELIVERY=true,OFFER_CAT='offers'; // DISC_DELIVERY: الخصم يشمل مصاريف التوصيل (false = على الأصناف بس) // خصم الافتتاح: غيّر DISC_ON لـ false لإيقافه
 function eligible(){let t=0;for(const k in cart)if(cart[k].cat!==OFFER_CAT)t+=cart[k].qty*cart[k].price;return t}
 function discount(){const e=eligible();if(!DISC_ON||e<MIN_DISC)return 0;return Math.round((e+(DISC_DELIVERY?fee():0))*DISC)}
-function refreshTotals(){const t=cartSum(),d=discount();$('items-total').innerText=t;$('disc-val').innerText=d;$('disc-row').style.display=d?'flex':'none';const e=eligible(),h=$('disc-hint');if(h){const need=MIN_DISC-e;h.style.display=(DISC_ON&&e>0&&need>0)?'flex':'none';$('disc-hint-t').innerText='متبقي '+need+' جنيه للحصول على خصم 10%'}
+function refreshTotals(){const t=cartSum(),d=discount();$('items-total').innerText=t;$('disc-val').innerText=d;$('disc-row').style.display=d?'flex':'none';const e=eligible(),h=$('disc-hint');if(h){const need=MIN_DISC-e;h.style.display=(DISC_ON&&e>0&&need>0)?'flex':'none';$('disc-hint-t').innerText='أضف أصناف بقيمة '+need+' جنيه لتحصل على خصم الافتتاح 10%'}
  const dl=OT==='del',a=area();$('fee-row').style.display=dl?'flex':'none';$('delivery-fee').innerText=a?a[1]+' LE':'—';
  $('grand-label').innerText=dl?'الإجمالي الكلي':'المجموع بعد الخصم';$('grand-total').innerText=t-d+fee()}
 function openOrder(){
@@ -400,21 +389,6 @@ function sendWA(){
  try{localStorage.setItem('kranch_history_v2',JSON.stringify(Object.values(cart).map(c=>({id:c.id,name:c.name,price:c.price,qty:c.qty,cat:c.cat}))))}catch(e){}
  window.open(`https://wa.me/201150303011?text=${encodeURIComponent(msg)}`,'_blank')}
  
-function sendOrder(){
- if(!(window.KCloud&&KCloud.ok)){sendWA();return}
- if(!isOpen()){alert('المطعم مغلق حالياً - الطلب من 12 ظهراً حتى 2 فجراً');return}
- if(!navigator.onLine){alert('مفيش إنترنت - الطلب محتاج إنترنت');return}
- if(!validate())return;
- const t=cartSum(),d=discount(),f=fee(),dl=OT==='del';
- KCloud.send({
-  name:$('user-name').value.trim(),phone:$('user-phone').value,
-  type:OT,area:dl?area()[0]:'',addr:dl?$('user-addr').value.trim():'',
-  notes:$('order-notes').value.trim(),
-  items:Object.values(cart).map(c=>({n:prefix(c.cat,c.name)+c.name,q:c.qty,p:c.price,note:c.note||'',cat:c.cat})),
-  itemsTotal:t,discount:d,fee:f,total:t-d+f
- }).then(ok=>{if(!ok)return;
-  try{localStorage.setItem('kranch_history_v2',JSON.stringify(Object.values(cart).map(c=>({id:c.id,name:c.name,price:c.price,qty:c.qty,cat:c.cat}))))}catch(e){}
-  cart={};sync();closeOrder();loadReorder();toast('تم إرسال طلبك ✅');KCloud.openOrders()})}
 // ===== بحث ذكي: الترتيب والهمزات والتاء المربوطة والأخطاء الصغيرة مش فارقة =====
 function norm(s){return String(s).toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/[ىئ]/g,'ي').replace(/ؤ/g,'و').replace(/ک/g,'ك').replace(/ی/g,'ي').replace(/ڤ/g,'ف').replace(/پ/g,'ب').replace(/([\u0621-\u064Aa-z])\1+/g,'$1')}
 function normTok(t){t=norm(t);return(t.length>3&&t.startsWith('ال'))?t.slice(2):t}
@@ -454,7 +428,7 @@ function exitSearch(){$('live-search').value='';$('search-box').style.display='n
 // ===== اطلبها مجدداً (آخر طلب اتبعت) =====
 let HIST=[];
 function loadReorder(){let last=null;try{last=JSON.parse(localStorage.getItem('kranch_history_v2'))}catch(e){}
- HIST=(last||[]).filter(c=>c&&c.name&&(/^حشو أطراف/.test(c.name)||(menu[c.cat]||[]).some(x=>x.n===c.name)));
+ HIST=(last||[]).filter(c=>c&&c.name&&((menu[c.cat]||[]).some(x=>x.n===c.name)));
  const on=HIST.length>0;$('sec-reorder').style.display=on?'block':'none';$('nav-reorder').style.display=on?'inline-block':'none';
  if(on)$('reorder-list').innerHTML=HIST.map((c,i)=>`<div class="crow"><div style="flex:1"><div style="font-weight:900">${prefix(c.cat,c.name)}${esc(c.name)}</div><div style="color:#ea580c;font-weight:700;font-size:.9rem">${c.price} LE</div></div><button class="cb" onclick="reAdd(${i})">+</button></div>`).join('')}
 function reAdd(i){if(!isOpen()){toast('المطعم مغلق حالياً');return}
@@ -513,4 +487,4 @@ $('install-btn').addEventListener('click',doInstall);$('popup-install-btn').addE
 if(isIOS)showInstallBanner();
  
 setOT('del');init();startImgs();upd();
-</script><script type="module" src="kranch-cloud.js"></script></body></html>
+</script></body></html>
