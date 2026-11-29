@@ -1,0 +1,385 @@
+// kranch-cloud.js — ربط الموقع بـ Firebase: حسابات العملاء + حفظ الطلبات + شاشة "طلباتك"
+//
+// وضع التشغيل:
+//   DEFAULT_ON = false  → كل العملاء يبعتوا على واتساب زي دلوقتي (الوضع الآمن).
+//   للتجربة على موبايلك بس: افتح الموقع بالرابط ...?cloud=1  (وللرجوع ...?cloud=0)
+//   لما نجهز ونجرّب كل حاجة: غيّر DEFAULT_ON لـ true وكل العملاء هيبعتوا من Firebase.
+const DEFAULT_ON = false;
+
+const SDK = 'https://www.gstatic.com/firebasejs/13.4.0/';
+const firebaseConfig = {
+  apiKey: 'AIzaSyDaImWc8Rx6pxsiY5sRcD5lYcSmPGTQs_Y',
+  authDomain: 'kranch-app.firebaseapp.com',
+  projectId: 'kranch-app',
+  storageBucket: 'kranch-app.firebasestorage.app',
+  messagingSenderId: '955979952006',
+  appId: '1:955979952006:web:23c3c7638887c013df8607'
+};
+
+const ls = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+};
+const params = new URLSearchParams(location.search);
+if (params.get('cloud') === '1') ls.set('kc_on', '1');
+if (params.get('cloud') === '0') ls.set('kc_on', '0');
+const savedOn = ls.get('kc_on');
+const ON = savedOn === null ? DEFAULT_ON : savedOn === '1';
+
+// لو الوضع مقفول مش بنحمّل Firebase خالص (توفير في النت والاستهلاك)
+window.KCloud = { ok: false, on: ON, send: async () => false, openOrders() {} };
+if (ON) start().catch(err => console.error('KCloud:', err));
+
+async function start() {
+  const [A, Au, F] = await Promise.all([
+    import(SDK + 'firebase-app.js'),
+    import(SDK + 'firebase-auth.js'),
+    import(SDK + 'firebase-firestore.js')
+  ]);
+  const app = A.initializeApp(firebaseConfig);
+  const auth = Au.getAuth(app);
+  let db;
+  try {
+    db = F.initializeFirestore(app, {
+      localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() })
+    });
+  } catch (e) {
+    db = F.getFirestore(app);
+  }
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+  const toEn = s => String(s).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+
+  // ===== الشكل =====
+  const css = `
+#acct-btn{border:none;background:var(--chip);color:var(--text);border-radius:12px;width:44px;font-size:1.2rem;cursor:pointer;position:relative}
+#acct-btn.in::after{content:"";position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:#16a34a}
+.kc-ov{display:none;position:fixed;inset:0;z-index:4200;background:rgba(0,0,0,.6);align-items:center;justify-content:center;padding:16px}
+.kc-ov.open{display:flex}
+.kc-card{position:relative;width:100%;max-width:420px;max-height:92vh;overflow-y:auto;background:var(--card);color:var(--text);border-radius:22px;padding:26px 18px 18px;border-top:6px solid #f97316;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+.kc-x{position:absolute;top:10px;left:10px;width:36px;height:36px;border-radius:50%;border:none;background:var(--chip);color:var(--text);font-weight:900;cursor:pointer}
+.kc-h{font-size:1.35rem;font-weight:900;color:#ea580c;text-align:center;margin-bottom:10px}
+.kc-note{text-align:center;font-weight:700;font-size:.9rem;color:var(--sub);margin-bottom:10px;line-height:1.6}
+.kc-tabs{display:flex;gap:8px;margin-bottom:12px}
+.kc-tab{flex:1;padding:10px;border-radius:12px;border:2px solid var(--line);background:var(--chip);color:var(--text);font:900 .95rem Cairo,sans-serif;cursor:pointer}
+.kc-tab.on{background:#f97316;border-color:#f97316;color:#fff}
+.kc-card input{display:block;width:100%;padding:13px;margin-bottom:10px;border:1px solid var(--line);border-radius:10px;font:1rem Cairo,sans-serif;background:var(--chip);color:var(--text)}
+.kc-btn{display:block;width:100%;border:none;border-radius:12px;padding:14px;background:#f97316;color:#fff;font:900 1.05rem Cairo,sans-serif;cursor:pointer}
+.kc-btn:disabled{background:#9ca3af;cursor:not-allowed}
+.kc-btn.sec{background:var(--chip);color:var(--text);margin-top:8px}
+.kc-btn.wa{background:#16a34a;margin-top:8px}
+.kc-link{display:block;width:100%;text-align:center;margin-top:10px;color:#ea580c;font:700 .9rem Cairo,sans-serif;cursor:pointer;background:none;border:none}
+.kc-msg{min-height:1.2em;text-align:center;font-weight:700;font-size:.88rem;margin-bottom:8px;color:#dc2626}
+.kc-msg.ok{color:#16a34a}
+.kc-who{text-align:center;font-weight:700;font-size:.85rem;color:var(--sub);margin-bottom:12px;word-break:break-all}
+.kc-ord{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.kc-ord-top{display:flex;justify-content:space-between;font-weight:700;font-size:.82rem;color:var(--sub)}
+.kc-ord-items{font-weight:700;font-size:.9rem;margin:8px 0}
+.kc-ord-tot{font-weight:900;color:#ea580c}
+.kc-badge{display:inline-block;color:#fff;font-weight:900;font-size:.88rem;padding:5px 12px;border-radius:20px}
+.kc-bar{display:flex;gap:4px;margin-top:10px}
+.kc-bar i{flex:1;height:6px;border-radius:3px;background:var(--line)}
+.kc-bar i.on{background:#f97316}
+`;
+  const style = document.createElement('style');
+  style.textContent = css;
+  document.head.appendChild(style);
+
+  const holder = document.createElement('div');
+  holder.innerHTML = `
+<div id="kc-auth" class="kc-ov"><div class="kc-card">
+  <button class="kc-x" id="kc-auth-x" type="button">✕</button>
+  <div class="kc-h">حسابك في Kرانش</div>
+  <p class="kc-note" id="kc-auth-note"></p>
+  <div class="kc-tabs"><button class="kc-tab on" id="kc-t-in" type="button">دخول</button><button class="kc-tab" id="kc-t-up" type="button">حساب جديد</button></div>
+  <div id="kc-up-fields" style="display:none">
+    <input id="kc-name" placeholder="الاسم بالكامل" autocomplete="name">
+    <input id="kc-phone" type="tel" inputmode="numeric" maxlength="11" placeholder="رقم الموبايل" autocomplete="tel">
+  </div>
+  <input id="kc-email" type="email" placeholder="الإيميل" autocomplete="email" dir="ltr">
+  <input id="kc-pass" type="password" placeholder="الباسورد (6 حروف أو أرقام على الأقل)" autocomplete="current-password" dir="ltr">
+  <div class="kc-msg" id="kc-msg"></div>
+  <button class="kc-btn" id="kc-go" type="button">دخول</button>
+  <button class="kc-link" id="kc-forgot" type="button">نسيت الباسورد؟</button>
+</div></div>
+<div id="kc-orders" class="kc-ov"><div class="kc-card">
+  <button class="kc-x" id="kc-ord-x" type="button">✕</button>
+  <div class="kc-h">طلباتك</div>
+  <div class="kc-who" id="kc-who"></div>
+  <div id="kc-list"></div>
+  <button class="kc-btn sec" id="kc-logout" type="button">تسجيل الخروج</button>
+</div></div>
+<div id="kc-fb" class="kc-ov"><div class="kc-card">
+  <div class="kc-h" id="kc-fb-h"></div>
+  <p class="kc-note" id="kc-fb-t"></p>
+  <button class="kc-btn wa" id="kc-fb-wa" type="button">ابعت الطلب على واتساب</button>
+  <button class="kc-btn sec" id="kc-fb-ord" type="button">شوف طلباتك</button>
+  <button class="kc-btn sec" id="kc-fb-x" type="button">إغلاق</button>
+</div></div>`;
+  document.body.appendChild(holder);
+
+  // ===== حالة =====
+  let profile = null, mode = 'in', loginResolve = null, unsub = null;
+
+  const ERR = {
+    'auth/email-already-in-use': 'الإيميل ده مسجّل قبل كده، جرّب تدخل.',
+    'auth/invalid-email': 'الإيميل مش مكتوب صح.',
+    'auth/weak-password': 'الباسورد ضعيف، اكتب 6 حروف أو أرقام على الأقل.',
+    'auth/invalid-credential': 'الإيميل أو الباسورد غلط.',
+    'auth/user-not-found': 'الإيميل أو الباسورد غلط.',
+    'auth/wrong-password': 'الإيميل أو الباسورد غلط.',
+    'auth/too-many-requests': 'محاولات كتير، استنى شوية وجرّب تاني.',
+    'auth/network-request-failed': 'مفيش إنترنت، جرّب تاني.'
+  };
+
+  function msg(t, ok) {
+    const e = $('kc-msg');
+    e.textContent = t || '';
+    e.className = 'kc-msg' + (ok ? ' ok' : '');
+  }
+  function setMode(m) {
+    mode = m;
+    $('kc-t-in').classList.toggle('on', m === 'in');
+    $('kc-t-up').classList.toggle('on', m === 'up');
+    $('kc-up-fields').style.display = m === 'up' ? 'block' : 'none';
+    $('kc-go').textContent = m === 'up' ? 'إنشاء الحساب' : 'دخول';
+    $('kc-pass').setAttribute('autocomplete', m === 'up' ? 'new-password' : 'current-password');
+    msg('');
+  }
+  function openAuth(note) {
+    $('kc-auth-note').textContent = note || '';
+    setMode('in');
+    $('kc-auth').classList.add('open');
+  }
+  function closeAuth(ok) {
+    $('kc-auth').classList.remove('open');
+    if (loginResolve) { const r = loginResolve; loginResolve = null; r(!!ok); }
+  }
+  function askLogin(note) {
+    return new Promise(res => { loginResolve = res; openAuth(note); });
+  }
+
+  async function go() {
+    const email = $('kc-email').value.trim();
+    const pass = $('kc-pass').value;
+    if (!email || !pass) { msg('اكتب الإيميل والباسورد.'); return; }
+    const b = $('kc-go');
+    b.disabled = true;
+    msg('');
+    try {
+      if (mode === 'up') {
+        const name = $('kc-name').value.trim();
+        const phone = toEn($('kc-phone').value).replace(/\D/g, '');
+        if (name.length < 2) throw { text: 'اكتب اسمك.' };
+        if (!/^01[0125][0-9]{8}$/.test(phone)) throw { text: 'رقم الموبايل غير صحيح.' };
+        if (pass.length < 6) throw { code: 'auth/weak-password' };
+        ls.set('kc_pending', JSON.stringify({ name, phone }));
+        await Au.createUserWithEmailAndPassword(auth, email, pass);
+      } else {
+        await Au.signInWithEmailAndPassword(auth, email, pass);
+      }
+      closeAuth(true);
+    } catch (e) {
+      msg(e.text || ERR[e.code] || 'حصلت مشكلة، جرّب تاني.');
+    }
+    b.disabled = false;
+  }
+
+  // ===== البروفايل =====
+  async function loadProfile(u) {
+    try {
+      const ref = F.doc(db, 'users', u.uid);
+      let snap = await F.getDoc(ref);
+      if (!snap.exists()) {
+        let p = {};
+        try { p = JSON.parse(ls.get('kc_pending') || '{}'); } catch (e) {}
+        await F.setDoc(ref, {
+          name: p.name || (u.email || '').split('@')[0],
+          phone: p.phone || '',
+          email: u.email || '',
+          role: 'customer',
+          points: 0,
+          totalSpent: 0,
+          ordersCount: 0,
+          createdAt: F.serverTimestamp()
+        });
+        snap = await F.getDoc(ref);
+      }
+      ls.set('kc_pending', '');
+      profile = snap.data();
+      fillForm();
+      renderWho();
+    } catch (e) {
+      console.error('KCloud profile:', e);
+    }
+  }
+  function fillForm() {
+    if (!profile) return;
+    const n = document.getElementById('user-name');
+    const p = document.getElementById('user-phone');
+    if (n && !n.value) n.value = profile.name || '';
+    if (p && !p.value) p.value = profile.phone || '';
+    if (typeof window.validate === 'function') window.validate();
+  }
+  const ROLE = { admin: 'أدمن', manager: 'مدير', delivery: 'دليفري' };
+  function renderWho() {
+    const u = auth.currentUser;
+    if (!u) { $('kc-who').textContent = ''; return; }
+    let t = (profile && profile.name ? profile.name + ' · ' : '') + (u.email || '');
+    if (profile && ROLE[profile.role]) t += ' · دورك: ' + ROLE[profile.role];
+    $('kc-who').textContent = t;
+  }
+
+  // زرار الحساب جنب البحث
+  const acct = document.createElement('button');
+  acct.id = 'acct-btn';
+  acct.type = 'button';
+  acct.textContent = '👤';
+  acct.setAttribute('aria-label', 'حسابي');
+  const bar = document.querySelector('.top-in');
+  if (bar) bar.insertBefore(acct, document.getElementById('theme-btn') || null);
+  acct.onclick = () => (auth.currentUser ? openOrders() : openAuth(''));
+
+  Au.onAuthStateChanged(auth, u => {
+    profile = null;
+    acct.classList.toggle('in', !!u);
+    if (u) loadProfile(u); else renderWho();
+  });
+
+  // ===== طلباتك =====
+  const ST = {
+    new: ['تم إرسال طلبك', '#2563eb'],
+    preparing: ['قيد التجهيز 👨‍🍳', '#d97706'],
+    ready: ['جاهز', '#7c3aed'],
+    with_delivery: ['مع الدليفري وقادم إليك 🛵', '#ea580c'],
+    delivered: ['تم التسليم ✅', '#16a34a'],
+    cancelled: ['ملغي ❌', '#dc2626']
+  };
+  function fmt(ts) {
+    try { return ts.toDate().toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' }); }
+    catch (e) { return 'الآن'; }
+  }
+  function renderOrders(rows) {
+    if (!rows.length) {
+      $('kc-list').innerHTML = '<p class="kc-note">لسه ما طلبتش من التطبيق.</p>';
+      return;
+    }
+    $('kc-list').innerHTML = rows.map(o => {
+      const s = ST[o.status] || ST.new;
+      const pick = o.type === 'pick';
+      let label = s[0];
+      if (o.status === 'ready') label = pick ? 'جاهز للاستلام من الفرع 🏪' : 'جاهز وفي انتظار الدليفري';
+      const steps = pick ? 4 : 5;
+      const n = ({ new: 1, preparing: 2, ready: 3, with_delivery: 4, delivered: steps })[o.status] || 0;
+      const bar = Array.from({ length: steps }, (_, i) => '<i class="' + (i < n ? 'on' : '') + '"></i>').join('');
+      let items = (o.items || []).map(i => i.q + 'x ' + i.n).join('، ');
+      if (items.length > 130) items = items.slice(0, 130) + '…';
+      return '<div class="kc-ord"><div class="kc-ord-top"><span>' + esc(fmt(o.createdAt)) + '</span><span class="kc-ord-tot">' + esc(o.total) + ' LE</span></div>' +
+        '<div class="kc-ord-items">' + esc(items) + '</div>' +
+        '<span class="kc-badge" style="background:' + s[1] + '">' + esc(label) + '</span>' +
+        '<div class="kc-bar">' + bar + '</div></div>';
+    }).join('');
+  }
+  function openOrders() {
+    if (!auth.currentUser) { openAuth(''); return; }
+    $('kc-orders').classList.add('open');
+    renderWho();
+    $('kc-list').innerHTML = '<p class="kc-note">جاري التحميل...</p>';
+    if (unsub) unsub();
+    // آخر 10 طلبات (الأحدث الأول لأن رقم الطلب مبني على الوقت بالعكس)
+    const uq = F.query(F.collection(db, 'orders'), F.where('userId', '==', auth.currentUser.uid), F.limit(10));
+    unsub = F.onSnapshot(uq, snap => {
+      const rows = [];
+      snap.forEach(d => rows.push(d.data()));
+      renderOrders(rows);
+    }, err => {
+      console.error('KCloud orders:', err);
+      $('kc-list').innerHTML = '<p class="kc-note">مش قادرين نحمّل طلباتك دلوقتي.</p>';
+    });
+  }
+  function closeOrders() {
+    $('kc-orders').classList.remove('open');
+    if (unsub) { unsub(); unsub = null; }
+  }
+
+  // ===== إرسال الطلب =====
+  function newId(uid) {
+    return String(9e12 - Date.now()).padStart(13, '0') + '_' + uid.slice(0, 6) + Math.random().toString(36).slice(2, 6);
+  }
+  function showFallback(slow) {
+    $('kc-fb-h').textContent = slow ? 'الاتصال بطيء' : 'مقدرناش نسجّل طلبك';
+    $('kc-fb-t').textContent = slow
+      ? 'الطلب ممكن يكون وصل. افتح "طلباتك" وتأكد الأول، ولو مش موجود ابعته على واتساب.'
+      : 'حصلت مشكلة. ابعت طلبك على واتساب ومش هيضيع.';
+    $('kc-fb-ord').style.display = slow ? 'block' : 'none';
+    $('kc-fb').classList.add('open');
+  }
+  async function send(p) {
+    if (!auth.currentUser) {
+      const ok = await askLogin('سجّل دخولك عشان نبعت طلبك ونتابعه معاك.');
+      if (!ok) return false;
+    }
+    const u = auth.currentUser;
+    if (!u) return false;
+    const data = {
+      userId: u.uid,
+      userName: String(p.name || ''),
+      phone: String(p.phone || ''),
+      type: p.type === 'pick' ? 'pick' : 'del',
+      area: String(p.area || ''),
+      addr: String(p.addr || ''),
+      notes: String(p.notes || ''),
+      items: (p.items || []).map(i => ({ n: String(i.n), q: Number(i.q), p: Number(i.p), note: String(i.note || ''), cat: String(i.cat || '') })),
+      itemsTotal: Number(p.itemsTotal) || 0,
+      discount: Number(p.discount) || 0,
+      fee: Number(p.fee) || 0,
+      total: Number(p.total) || 0,
+      status: 'new',
+      deliveryId: '',
+      createdAt: F.serverTimestamp(),
+      updatedAt: F.serverTimestamp()
+    };
+    try {
+      const wait = new Promise(r => setTimeout(() => r('slow'), 15000));
+      const res = await Promise.race([F.setDoc(F.doc(db, 'orders', newId(u.uid)), data).then(() => 'ok'), wait]);
+      if (res === 'slow') { showFallback(true); return false; }
+      return true;
+    } catch (e) {
+      console.error('KCloud send:', e);
+      showFallback(false);
+      return false;
+    }
+  }
+
+  // ===== ربط الأزرار =====
+  $('kc-t-in').onclick = () => setMode('in');
+  $('kc-t-up').onclick = () => setMode('up');
+  $('kc-go').onclick = go;
+  ['kc-name', 'kc-phone', 'kc-email', 'kc-pass'].forEach(id => {
+    $(id).addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+  });
+  $('kc-auth-x').onclick = () => closeAuth(false);
+  $('kc-forgot').onclick = async () => {
+    const email = $('kc-email').value.trim();
+    if (!email) { msg('اكتب إيميلك فوق الأول وبعدين دوس "نسيت الباسورد".'); return; }
+    try {
+      await Au.sendPasswordResetEmail(auth, email);
+      msg('بعتنا لك رابط تغيير الباسورد على إيميلك.', true);
+    } catch (e) {
+      msg(ERR[e.code] || 'حصلت مشكلة، جرّب تاني.');
+    }
+  };
+  $('kc-ord-x').onclick = closeOrders;
+  $('kc-logout').onclick = () => Au.signOut(auth).then(closeOrders);
+  $('kc-fb-x').onclick = () => $('kc-fb').classList.remove('open');
+  $('kc-fb-ord').onclick = () => { $('kc-fb').classList.remove('open'); openOrders(); };
+  $('kc-fb-wa').onclick = () => {
+    $('kc-fb').classList.remove('open');
+    if (typeof window.sendWA === 'function') window.sendWA();
+  };
+
+  window.KCloud.send = send;
+  window.KCloud.openOrders = openOrders;
+  window.KCloud.ok = true;
+}

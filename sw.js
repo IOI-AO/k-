@@ -1,14 +1,14 @@
- // غيّر VERSION لما تعدّل sw.js أو الأيقونات أو صورة 117287.jpg. المنيو نفسه (index.html) بيتحدّث لوحده من النت.
-const VERSION = 'kranch-v10';
+// غيّر VERSION لما تعدّل sw.js أو الأيقونات أو صورة 117287.jpg. المنيو نفسه (index.html) بيتحدّث لوحده من النت.
+const VERSION = 'kranch-v11';
 // صور الأصناف والخطوط: بتفضل متخزنة ومش بتتمسح لما VERSION يتغيّر.
 // لو غيّرت صورة صنف بنفس الاسم، غيّر الرقم هنا (kranch-assets-v2) أو سمّيها باسم جديد.
 const ASSETS = 'kranch-assets-v1';
 const CORE = ['./', './index.html', './manifest.json', './117287.jpg', './117290.jpg'];
- 
+
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
 });
- 
+
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
@@ -16,7 +16,7 @@ self.addEventListener('activate', e => {
       .then(() => self.clients.claim())
   );
 });
- 
+
 function store(req, res) {
   if (res && (res.ok || res.type === 'opaque')) {
     const copy = res.clone();
@@ -24,13 +24,16 @@ function store(req, res) {
   }
   return res;
 }
- 
+
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
- 
+
+  // Firebase: ما نتدخلش في طلبات جوجل (قاعدة البيانات وتسجيل الدخول)، تعدّي على طول
+  if (/(^|\.)googleapis\.com$/.test(url.hostname) && url.hostname !== 'fonts.googleapis.com') return;
+
   // الصفحة نفسها: الأحدث من النت لو فيه نت، وإلا من الكاش (ومش بنخزّن صفحات الخطأ)
   if (req.mode === 'navigate') {
     e.respondWith(
@@ -46,7 +49,7 @@ self.addEventListener('fetch', e => {
     );
     return;
   }
- 
+
   // الصور: من الكاش الأول، ولو مش موجودة تتحمّل مرة واحدة وتتخزن (من غير طلب تحديث في الخلفية)
   if (req.destination === 'image') {
     e.respondWith(
@@ -54,7 +57,7 @@ self.addEventListener('fetch', e => {
     );
     return;
   }
- 
+
   // باقي الحاجات (خطوط...): من الكاش الأول، وبتتحدّث في الخلفية
   e.respondWith(
     caches.match(req).then(cached => {
@@ -63,4 +66,3 @@ self.addEventListener('fetch', e => {
     })
   );
 });
- 
