@@ -491,7 +491,7 @@ function setTheme(t){document.documentElement.setAttribute('data-theme',t);$('th
 function toggleTheme(){setTheme(document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark')}
 let st='light';try{st=localStorage.getItem('kranch_theme')||'light'}catch(e){}setTheme(st);
  
-function upd(){if(TEST){const cb=$('closed-bar');cb.style.display='block';cb.style.background='#2563eb';cb.innerText='🧪 وضع التجربة: الطلب شغّال حتى لو المطعم مقفول'}else $('closed-bar').style.display=isOpen()?'none':'block';$('offline-bar').style.display=navigator.onLine?'none':'block';
+function upd(){$('closed-bar').style.display=isOpen()?'none':'block';$('offline-bar').style.display=navigator.onLine?'none':'block';
  validate();if(P&&$('sheet').classList.contains('open'))refreshSheet()}
 addEventListener('online',upd);addEventListener('offline',upd);setInterval(upd,30000);
  
