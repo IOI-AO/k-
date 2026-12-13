@@ -53,8 +53,6 @@ async function start() {
 
   // ===== الشكل =====
   const css = `
-#acct-btn{border:none;background:var(--chip);color:var(--text);border-radius:12px;width:44px;font-size:1.2rem;cursor:pointer;position:relative}
-#acct-btn.in::after{content:"";position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:#16a34a}
 .kc-ov{display:none;position:fixed;inset:0;z-index:4200;background:rgba(0,0,0,.6);align-items:center;justify-content:center;padding:16px}
 .kc-ov.open{display:flex}
 .kc-card{position:relative;width:100%;max-width:420px;max-height:92vh;overflow-y:auto;background:var(--card);color:var(--text);border-radius:22px;padding:26px 18px 18px;border-top:6px solid #f97316;box-shadow:0 20px 50px rgba(0,0,0,.4)}
@@ -64,7 +62,7 @@ async function start() {
 .kc-tabs{display:flex;gap:8px;margin-bottom:12px}
 .kc-tab{flex:1;padding:10px;border-radius:12px;border:2px solid var(--line);background:var(--chip);color:var(--text);font:900 .95rem Cairo,sans-serif;cursor:pointer}
 .kc-tab.on{background:#f97316;border-color:#f97316;color:#fff}
-.kc-card input,.kc-card select,.kc-card textarea{display:block;width:100%;padding:13px;margin-bottom:10px;border:1px solid var(--line);border-radius:10px;font:1rem Cairo,sans-serif;background:var(--chip);color:var(--text)}
+.kc-card input,.kc-card select,.kc-card textarea,.kc-page input,.kc-page select,.kc-page textarea{display:block;width:100%;padding:13px;margin-bottom:10px;border:1px solid var(--line);border-radius:10px;font:1rem Cairo,sans-serif;background:var(--chip);color:var(--text)}
 .kc-btn{display:block;width:100%;border:none;border-radius:12px;padding:14px;background:#f97316;color:#fff;font:900 1.05rem Cairo,sans-serif;cursor:pointer}
 .kc-btn:disabled{background:#9ca3af;cursor:not-allowed}
 .kc-btn.sec{background:var(--chip);color:var(--text);margin-top:8px}
@@ -75,8 +73,23 @@ async function start() {
 .kc-who{text-align:center;font-weight:700;font-size:.85rem;color:var(--sub);margin-bottom:12px;word-break:break-all}
 .kc-sec{font-weight:900;font-size:1.05rem;color:#ea580c;margin:16px 0 8px;padding-top:12px;border-top:1px solid var(--line)}
 .kc-lb{display:block;font-weight:700;font-size:.82rem;color:var(--sub);margin:0 2px 4px}
-.kc-card textarea{height:80px;resize:none}
-.kc-card input[readonly]{opacity:.7}
+.kc-card textarea,.kc-page textarea{height:80px;resize:none}
+.kc-card input[readonly],.kc-page input[readonly]{opacity:.7}
+body.kc-tabs{padding-bottom:215px}
+body.kc-tabs #cart-bar-container{bottom:58px}
+body.kc-tabs #ck-toast{bottom:240px}
+body.kc-away .top,body.kc-away .hero,body.kc-away #main-nav,body.kc-away #search-box,body.kc-away #sec-reorder,body.kc-away #sections,body.kc-away .footer,body.kc-away #closed-bar,body.kc-away #cart-bar-container{display:none!important}
+#kc-tabbar{position:fixed;bottom:0;left:0;right:0;height:58px;z-index:1150;display:flex;background:var(--card);border-top:2px solid #f97316}
+.kc-tab-b{flex:1;border:none;background:none;color:var(--sub);font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.kc-tab-b span{font-size:1.35rem;line-height:1}
+.kc-tab-b b{font-size:.78rem;font-weight:900}
+.kc-tab-b.on{color:#ea580c}
+.kc-page{display:none;max-width:576px;margin:0 auto;padding:14px 14px 0}
+.kc-page.on{display:block}
+.kc-pt{font-weight:900;font-size:1.5rem;color:#ea580c;text-align:center;margin:6px 0 14px}
+.kc-guest{text-align:center}
+.kc-guest p{font-weight:700;color:var(--sub);margin-bottom:12px;line-height:1.6}
+.kc-sec.first{border-top:none;margin-top:4px;padding-top:0}
 .kc-pw{position:relative}
 .kc-pw input{padding-left:48px}
 .kc-eye{position:absolute;left:6px;top:5px;width:40px;height:40px;border:none;background:none;font-size:1.25rem;cursor:pointer}
@@ -112,25 +125,39 @@ async function start() {
   <button class="kc-btn" id="kc-go" type="button">دخول</button>
   <button class="kc-link" id="kc-forgot" type="button">نسيت الباسورد؟</button>
 </div></div>
-<div id="kc-orders" class="kc-ov"><div class="kc-card">
-  <button class="kc-x" id="kc-ord-x" type="button">✕</button>
-  <div class="kc-h">حسابي</div>
-  <div class="kc-who" id="kc-role"></div>
-  <label class="kc-lb">الاسم</label><input id="kc-p-name" autocomplete="name">
-  <label class="kc-lb">الإيميل</label><input id="kc-p-email" readonly dir="ltr">
-  <label class="kc-lb">رقم الموبايل</label><input id="kc-p-phone" type="tel" inputmode="numeric" maxlength="11" dir="ltr">
-  <label class="kc-lb">رقم إضافي (اختياري) — نتواصل معاك عليه لو موبايلك مقفول</label><input id="kc-p-phone2" type="tel" inputmode="numeric" maxlength="11" dir="ltr">
-  <div class="kc-msg" id="kc-p-msg"></div>
-  <button class="kc-btn" id="kc-p-save" type="button">حفظ البيانات</button>
-  <div class="kc-sec">عنواني المحفوظ</div>
-  <select id="kc-a-area"></select>
-  <textarea id="kc-a-addr" placeholder="العنوان بالتفصيل"></textarea>
-  <div class="kc-msg" id="kc-a-msg"></div>
-  <button class="kc-btn" id="kc-a-save" type="button">حفظ العنوان</button>
-  <div class="kc-sec" id="kc-orders-h">طلباتي السابقة</div>
-  <div id="kc-list"></div>
-  <button class="kc-btn sec" id="kc-logout" type="button">تسجيل الخروج</button>
-</div></div>
+<section id="kc-page-orders" class="kc-page">
+  <div class="kc-pt">طلباتي</div>
+  <div id="kc-ord-guest" class="card kc-guest"><p>سجّل دخولك عشان تتابع طلباتك الحالية والسابقة.</p><button class="kc-btn" type="button" data-login>تسجيل الدخول / حساب جديد</button></div>
+  <div id="kc-ord-body"><div id="kc-list"></div></div>
+</section>
+<section id="kc-page-account" class="kc-page">
+  <div class="kc-pt">حسابي</div>
+  <div id="kc-acc-guest" class="card kc-guest"><p>سجّل دخولك عشان تشوف بياناتك وتحفظ عنوانك.</p><button class="kc-btn" type="button" data-login>تسجيل الدخول / حساب جديد</button></div>
+  <div id="kc-acc-body">
+    <div class="card">
+      <div class="kc-who" id="kc-role"></div>
+      <label class="kc-lb">الاسم</label><input id="kc-p-name" autocomplete="name">
+      <label class="kc-lb">الإيميل</label><input id="kc-p-email" readonly dir="ltr">
+      <label class="kc-lb">رقم الموبايل</label><input id="kc-p-phone" type="tel" inputmode="numeric" maxlength="11" dir="ltr">
+      <label class="kc-lb">رقم إضافي (اختياري) — نتواصل معاك عليه لو موبايلك مقفول</label><input id="kc-p-phone2" type="tel" inputmode="numeric" maxlength="11" dir="ltr">
+      <div class="kc-msg" id="kc-p-msg"></div>
+      <button class="kc-btn" id="kc-p-save" type="button">حفظ البيانات</button>
+    </div>
+    <div class="card">
+      <div class="kc-sec first">عنواني المحفوظ</div>
+      <select id="kc-a-area"></select>
+      <textarea id="kc-a-addr" placeholder="العنوان بالتفصيل"></textarea>
+      <div class="kc-msg" id="kc-a-msg"></div>
+      <button class="kc-btn" id="kc-a-save" type="button">حفظ العنوان</button>
+    </div>
+    <button class="kc-btn sec" id="kc-logout" type="button" style="margin-bottom:10px">تسجيل الخروج</button>
+  </div>
+</section>
+<nav id="kc-tabbar">
+  <button class="kc-tab-b on" data-p="menu" type="button"><span>🍽️</span><b>المنيو</b></button>
+  <button class="kc-tab-b" data-p="orders" type="button"><span>🧾</span><b>طلباتي</b></button>
+  <button class="kc-tab-b" data-p="account" type="button"><span>👤</span><b>حسابي</b></button>
+</nav>
 <div id="kc-fb" class="kc-ov"><div class="kc-card">
   <div class="kc-h" id="kc-fb-h"></div>
   <p class="kc-note" id="kc-fb-t"></p>
@@ -139,8 +166,12 @@ async function start() {
   <button class="kc-btn sec" id="kc-fb-x" type="button">إغلاق</button>
 </div></div>`;
   document.body.appendChild(holder);
+  document.body.classList.add('kc-tabs');
   // خانة "حفظ العنوان" تحت خانة العنوان في شاشة مراجعة الطلب
   const ta = document.getElementById('user-addr');
+  const aSel = document.getElementById('user-area');
+  if (ta) ta.addEventListener('input', () => syncAddrRow());
+  if (aSel) aSel.addEventListener('change', () => syncAddrRow());
   if (ta) ta.insertAdjacentHTML('afterend', '<label class="kc-chk" id="kc-save-addr-row" style="display:none"><input type="checkbox" id="kc-save-addr"><span id="kc-save-addr-t"></span></label>');
 
   // ===== حالة =====
@@ -288,8 +319,15 @@ async function start() {
   function syncAddrRow() {
     const row = $('kc-save-addr-row');
     if (!row) return;
-    row.style.display = auth.currentUser ? 'flex' : 'none';
-    $('kc-save-addr-t').textContent = profile && profile.addr ? 'تحديث عنواني المحفوظ بالعنوان ده' : 'حفظ العنوان لطلباتي القادمة';
+    const sel = document.getElementById('user-area'), ta = document.getElementById('user-addr');
+    const area = sel && sel.value !== '' && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].textContent : '';
+    const addr = ta ? ta.value.trim() : '';
+    const saved = !!(profile && profile.addr);
+    const same = saved && addr === (profile.addr || '') && area === (profile.area || '');
+    const show = !!auth.currentUser && addr.length >= 5 && !!area && !same;
+    row.style.display = show ? 'flex' : 'none';
+    $('kc-save-addr-t').textContent = saved ? 'تحديث عنواني المحفوظ بالعنوان الجديد' : 'حفظ العنوان لطلباتي القادمة';
+    if (!show) $('kc-save-addr').checked = false;
   }
   function renderWho() { fillAccount(); syncAddrRow(); }
   const note = (id) => (t, ok) => { const e = $(id); e.textContent = t || ''; e.className = 'kc-msg' + (ok ? ' ok' : ''); };
@@ -333,21 +371,41 @@ async function start() {
     b.disabled = false;
   }
 
-  // زرار الحساب جنب البحث
-  const acct = document.createElement('button');
-  acct.id = 'acct-btn';
-  acct.type = 'button';
-  acct.textContent = '👤';
-  acct.setAttribute('aria-label', 'حسابي');
-  const bar = document.querySelector('.top-in');
-  if (bar) bar.insertBefore(acct, document.getElementById('theme-btn') || null);
-  acct.onclick = () => openAccount(false);
+  // ===== الصفحات: المنيو / طلباتي / حسابي =====
+  let page = 'menu', menuY = 0;
+  function renderGate() {
+    const on = !!auth.currentUser;
+    $('kc-acc-guest').style.display = on ? 'none' : 'block';
+    $('kc-acc-body').style.display = on ? 'block' : 'none';
+    $('kc-ord-guest').style.display = on ? 'none' : 'block';
+    $('kc-ord-body').style.display = on ? 'block' : 'none';
+  }
+  function showPage(p) {
+    if (page === 'menu' && p !== 'menu') menuY = window.pageYOffset;
+    page = p;
+    if (unsub) { unsub(); unsub = null; }
+    document.body.classList.toggle('kc-away', p !== 'menu');
+    $('kc-page-orders').classList.toggle('on', p === 'orders');
+    $('kc-page-account').classList.toggle('on', p === 'account');
+    document.querySelectorAll('.kc-tab-b').forEach(b => b.classList.toggle('on', b.dataset.p === p));
+    renderGate();
+    if (p === 'orders') startOrders();
+    if (p === 'account') { buildAreas(); fillAccount(); pmsg(''); amsg(''); }
+    window.scrollTo(0, p === 'menu' ? menuY : 0);
+  }
+  renderGate();
 
   Au.onAuthStateChanged(auth, u => {
     profile = null;
-    acct.classList.toggle('in', !!u);
+    renderGate();
     syncAddrRow();
-    if (u) loadProfile(u); else renderWho();
+    if (u) {
+      loadProfile(u);
+      if (page === 'orders') startOrders();
+    } else {
+      if (unsub) { unsub(); unsub = null; }
+      renderWho();
+    }
   });
 
   // ===== طلباتك =====
@@ -363,37 +421,38 @@ async function start() {
     try { return ts.toDate().toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' }); }
     catch (e) { return 'الآن'; }
   }
+  function orderCard(o) {
+    const s = ST[o.status] || ST.new;
+    const pick = o.type === 'pick';
+    let label = s[0];
+    if (o.status === 'ready') label = pick ? 'جاهز للاستلام من الفرع 🏪' : 'جاهز وفي انتظار الدليفري';
+    const steps = pick ? 4 : 5;
+    const n = ({ new: 1, preparing: 2, ready: 3, with_delivery: 4, delivered: steps })[o.status] || 0;
+    const bar = Array.from({ length: steps }, (_, i) => '<i class="' + (i < n ? 'on' : '') + '"></i>').join('');
+    let items = (o.items || []).map(i => i.q + 'x ' + i.n).join('، ');
+    if (items.length > 130) items = items.slice(0, 130) + '…';
+    return '<div class="kc-ord"><div class="kc-ord-top"><span>' + esc(fmt(o.createdAt)) + '</span><span class="kc-ord-tot">' + esc(o.total) + ' LE</span></div>' +
+      '<div class="kc-ord-items">' + esc(items) + '</div>' +
+      '<span class="kc-badge" style="background:' + s[1] + '">' + esc(label) + '</span>' +
+      '<div class="kc-bar">' + bar + '</div></div>';
+  }
   function renderOrders(rows) {
     if (!rows.length) {
       $('kc-list').innerHTML = '<p class="kc-note">لسه ما طلبتش من التطبيق.</p>';
       return;
     }
-    $('kc-list').innerHTML = rows.map(o => {
-      const s = ST[o.status] || ST.new;
-      const pick = o.type === 'pick';
-      let label = s[0];
-      if (o.status === 'ready') label = pick ? 'جاهز للاستلام من الفرع 🏪' : 'جاهز وفي انتظار الدليفري';
-      const steps = pick ? 4 : 5;
-      const n = ({ new: 1, preparing: 2, ready: 3, with_delivery: 4, delivered: steps })[o.status] || 0;
-      const bar = Array.from({ length: steps }, (_, i) => '<i class="' + (i < n ? 'on' : '') + '"></i>').join('');
-      let items = (o.items || []).map(i => i.q + 'x ' + i.n).join('، ');
-      if (items.length > 130) items = items.slice(0, 130) + '…';
-      return '<div class="kc-ord"><div class="kc-ord-top"><span>' + esc(fmt(o.createdAt)) + '</span><span class="kc-ord-tot">' + esc(o.total) + ' LE</span></div>' +
-        '<div class="kc-ord-items">' + esc(items) + '</div>' +
-        '<span class="kc-badge" style="background:' + s[1] + '">' + esc(label) + '</span>' +
-        '<div class="kc-bar">' + bar + '</div></div>';
-    }).join('');
+    const cur = rows.filter(o => o.status !== 'delivered' && o.status !== 'cancelled');
+    const old = rows.filter(o => o.status === 'delivered' || o.status === 'cancelled');
+    let h = '';
+    if (cur.length) h += '<div class="kc-sec first">طلبات جارية</div>' + cur.map(orderCard).join('');
+    if (old.length) h += '<div class="kc-sec first">طلبات سابقة</div>' + old.map(orderCard).join('');
+    $('kc-list').innerHTML = h;
   }
-  function openAccount(toOrders) {
-    if (!auth.currentUser) { openAuth(''); return; }
-    buildAreas();
-    fillAccount();
-    pmsg(''); amsg('');
-    $('kc-orders').classList.add('open');
+  function startOrders() {
+    if (!auth.currentUser) return;
     $('kc-list').innerHTML = '<p class="kc-note">جاري التحميل...</p>';
-    if (unsub) unsub();
-    // آخر 10 طلبات (الأحدث الأول لأن رقم الطلب مبني على الوقت بالعكس)
-    const uq = F.query(F.collection(db, 'orders'), F.where('userId', '==', auth.currentUser.uid), F.limit(10));
+    // آخر 20 طلب (الأحدث الأول لأن رقم الطلب مبني على الوقت بالعكس). الاستماع شغّال بس وإنت فاتح صفحة طلباتي
+    const uq = F.query(F.collection(db, 'orders'), F.where('userId', '==', auth.currentUser.uid), F.limit(20));
     unsub = F.onSnapshot(uq, snap => {
       const rows = [];
       snap.forEach(d => rows.push(d.data()));
@@ -402,13 +461,9 @@ async function start() {
       console.error('KCloud orders:', err);
       $('kc-list').innerHTML = '<p class="kc-note">مش قادرين نحمّل طلباتك دلوقتي.</p>';
     });
-    if (toOrders) setTimeout(() => $('kc-orders-h').scrollIntoView({ behavior: 'smooth', block: 'start' }), 200);
   }
-  function openOrders() { openAccount(true); }
-  function closeOrders() {
-    $('kc-orders').classList.remove('open');
-    if (unsub) { unsub(); unsub = null; }
-  }
+  function openOrders() { showPage('orders'); }
+  function openAccount() { showPage('account'); }
 
   // ===== إرسال الطلب =====
   function newId(uid) {
@@ -486,7 +541,8 @@ async function start() {
       msg(ERR[e.code] || 'حصلت مشكلة، جرّب تاني.');
     }
   };
-  $('kc-ord-x').onclick = closeOrders;
+  document.querySelectorAll('.kc-tab-b').forEach(b => { b.onclick = () => showPage(b.dataset.p); });
+  document.querySelectorAll('[data-login]').forEach(b => { b.onclick = () => openAuth(''); });
   $('kc-p-save').onclick = saveProfile;
   $('kc-a-save').onclick = saveAddress;
   $('kc-eye').onclick = () => {
@@ -494,7 +550,7 @@ async function start() {
     i.type = show ? 'text' : 'password';
     $('kc-eye').textContent = show ? '🙈' : '👁';
   };
-  $('kc-logout').onclick = () => Au.signOut(auth).then(closeOrders);
+  $('kc-logout').onclick = () => Au.signOut(auth).then(() => showPage('menu'));
   $('kc-fb-x').onclick = () => $('kc-fb').classList.remove('open');
   $('kc-fb-ord').onclick = () => { $('kc-fb').classList.remove('open'); openOrders(); };
   $('kc-fb-wa').onclick = () => {
