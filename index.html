@@ -112,6 +112,10 @@ button{font-family:inherit;cursor:pointer}
 .snote.hot{color:#ea580c;font-size:1rem;font-weight:900}
 @media(prefers-reduced-motion:reduce){.newb,.nl.hot{animation:none}}
 #disc-bar{display:none;background:var(--card);color:#ea580c;text-align:center;font-weight:900;font-size:.9rem;padding:7px 10px;border-top:1px dashed var(--line)}
+#sum-modal{display:none;position:fixed;inset:0;background:var(--bg);z-index:2600;overflow-y:auto;padding:15px}
+.sum-track{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.sum-track i{display:block;height:100%;width:100%;background:#f97316;border-radius:4px}
+#sum-txt{text-align:center;font-weight:900;color:#ea580c;margin:8px 0 14px}
 </style></head><body>
  
 <div id="closed-bar">🔒 المطعم مغلق حالياً — الطلب من 12 ظهراً حتى 2 فجراً</div>
@@ -163,7 +167,7 @@ button{font-family:inherit;cursor:pointer}
 <div class="tr" id="disc-hint" style="display:none;color:#ea580c;font-weight:900"><span id="disc-hint-t"></span></div>
 <div class="tr" id="fee-row"><span>مصاريف التوصيل 🛵</span><span id="delivery-fee">—</span></div>
 <div style="text-align:center;font-weight:900;font-size:1.4rem;color:#c2410c;margin:18px 0"><span id="grand-label">الإجمالي الكلي</span>: <span id="grand-total">0</span> LE</div>
-<button id="btn-send" onclick="sendOrder()" style="width:100%;color:#fff;padding:18px;border-radius:12px;font-weight:900;font-size:1.1rem;border:none">تأكيد وإرسال واتساب</button>
+<button id="btn-send" onclick="startSummary()" style="width:100%;color:#fff;padding:18px;border-radius:12px;font-weight:900;font-size:1.1rem;border:none">تأكيد وإرسال واتساب</button>
 <button onclick="closeOrder()" style="width:100%;background:none;color:var(--sub);padding:12px;margin-top:8px;border:none;font-weight:700">رجوع للقائمة</button>
 </div></div>
  
@@ -183,6 +187,18 @@ button{font-family:inherit;cursor:pointer}
 <button id="sh-add" class="add-btn" onclick="addProd()">أضف للسلة</button></div>
 </div>
 <div id="install-popup"><div class="ip-card"><button class="ip-x" onclick="closeInstallPopup()" aria-label="إغلاق">✕</button><div class="ip-icon">📲</div><div class="ip-title">نزّل تطبيق Kرانش</div><div class="ip-text">اطلب أسرع وشوف المنيو في أي وقت من شاشة موبايلك الرئيسية، من غير ما تفتح المتصفح.</div><button id="popup-install-btn" class="ip-btn">تنزيل التطبيق</button></div></div>
+<div id="sum-modal"><div class="om">
+<h2 style="text-align:center;font-weight:900;color:#c2410c;font-size:1.5rem">ملخص الطلب</h2>
+<p style="text-align:center;font-weight:700;color:var(--sub);margin:6px 0 14px">هل ترغب في تعديل أي شيء قبل إتمام الطلب؟</p>
+<div id="sum-items"></div>
+<div id="sum-info" style="margin-top:10px"></div>
+<div id="sum-tot" style="margin-top:8px;border-top:1px dashed var(--line);padding-top:6px"></div>
+<div style="text-align:center;font-weight:900;font-size:1.4rem;color:#c2410c;margin:14px 0 10px">الإجمالي: <span id="sum-grand">0</span> LE</div>
+<div class="sum-track" id="sum-track"><i id="sum-bar"></i></div>
+<div id="sum-txt"></div>
+<button onclick="sumConfirm()" style="width:100%;background:#16a34a;color:#fff;padding:16px;border-radius:12px;font-weight:900;font-size:1.1rem;border:none">تأكيد الطلب الآن</button>
+<button onclick="sumBack()" style="width:100%;background:var(--chip);color:var(--text);padding:14px;margin-top:8px;border-radius:12px;font-weight:900;border:none">العودة لتعديل الطلب</button>
+</div></div>
 <div id="promo" onclick="hidePromo()"><div class="big">🎉 خصم 10% 🎉</div></div>
 <div id="ck-toast"></div>
  
@@ -332,7 +348,8 @@ function ovClosed(n){const i=OV.lastIndexOf(n);if(i<0)return;OV.splice(i,1);skip
 addEventListener('popstate',()=>{if(skipPop>0){skipPop--;return}
  const n=OV.pop();
  if(n==='order')$('order-modal').style.display='none';
- else if(n==='sheet'){$('sheet').classList.remove('open');document.body.style.overflow=''}});
+ else if(n==='sheet'){$('sheet').classList.remove('open');document.body.style.overflow=''}
+ else if(n==='sum'){sumOpen=false;sumStop();$('sum-modal').style.display='none'}});
 function closeOrder(){$('order-modal').style.display='none';ovClosed('order')}
 function toggleEx(b){const was=b.classList.contains('sel');
  b.parentElement.querySelectorAll('.xchip').forEach(c=>c.classList.remove('sel'));if(!was)b.classList.add('sel');refreshSheet()}
@@ -402,6 +419,37 @@ function sendWA(){
  try{localStorage.setItem('kranch_history_v2',JSON.stringify(Object.values(cart).map(c=>({id:c.id,name:c.name,price:c.price,qty:c.qty,cat:c.cat}))))}catch(e){}
  window.open(`https://wa.me/201150303011?text=${encodeURIComponent(msg)}`,'_blank')}
  
+// ===== ملخص الطلب قبل الإرسال: عدّاد 10 ثواني وبعدها الطلب يتبعت لوحده =====
+const SUM_SEC=10;let sumT=null,sumEnd=0,sumOpen=false;
+function sumStop(){clearInterval(sumT);sumT=null}
+function startSummary(){
+ if(!isOpen()){alert('المطعم مغلق حالياً - الطلب من 12 ظهراً حتى 2 فجراً');return}
+ if(!navigator.onLine){alert('مفيش إنترنت - الطلب محتاج إنترنت');return}
+ if(!validate())return;
+ if(window.KCloud&&KCloud.ok&&!KCloud.loggedIn()){KCloud.login().then(ok=>{if(ok)startSummary()});return}
+ const t=cartSum(),d=discount(),f=fee(),dl=OT==='del',a=area();
+ const row=(k,v)=>`<div class="tr"><span>${k}</span><span style="color:var(--text);font-weight:900;text-align:left">${v}</span></div>`;
+ $('sum-items').innerHTML=Object.values(cart).map(c=>`<div class="crow"><div style="flex:1"><div style="font-weight:900">${c.qty}x ${prefix(c.cat,c.name)}${esc(c.name)}</div>${c.note?`<div style="color:#dc2626;font-size:.85rem;font-weight:700">- ملاحظة: ${esc(c.note)}</div>`:''}</div><b style="color:#ea580c">${c.qty*c.price} ج</b></div>`).join('');
+ const gn=$('order-notes').value.trim();
+ $('sum-info').innerHTML=row('الاسم',esc($('user-name').value.trim()))+row('الموبايل',esc($('user-phone').value))+row('طريقة الاستلام',dl?'توصيل 🛵':'استلام من الفرع')+(dl&&a?row('المنطقة',esc(a[0]))+row('العنوان',esc($('user-addr').value.trim())):'')+(gn?row('ملاحظات',esc(gn)):'');
+ $('sum-tot').innerHTML=row('حساب الأصناف',t+' LE')+(dl?row('مصاريف التوصيل',f+' LE'):'')+(d?row('الخصم','-'+d+' LE'):'');
+ $('sum-grand').innerText=t-d+f;
+ $('sum-modal').style.display='block';$('sum-modal').scrollTop=0;
+ if(!OV.includes('sum'))ovOpen('sum');
+ sumOpen=true;sumStop();
+ // الإرسال التلقائي بعد العدّاد للطلب الداخلي بس. واتساب بيحتاج ضغطة من العميل (المتصفح بيمنع فتحه تلقائياً)
+ const auto=!!(window.KCloud&&KCloud.ok),bar=$('sum-bar');
+ $('sum-track').style.display=auto?'block':'none';
+ if(!auto){$('sum-txt').innerText='راجع طلبك ثم اضغط تأكيد لإرساله';return}
+ bar.style.transition='none';bar.style.width='100%';void bar.offsetWidth;bar.style.transition='width '+SUM_SEC+'s linear';bar.style.width='0';
+ sumEnd=Date.now()+SUM_SEC*1000;sumTick();sumT=setInterval(sumTick,250)}
+function sumTick(){const left=Math.ceil((sumEnd-Date.now())/1000);
+ if(left<=0){sumConfirm();return}
+ const w=left===1?'ثانية واحدة':left===2?'ثانيتين':left+' ثوانٍ';
+ $('sum-txt').innerText='سيتم إرسال طلبك تلقائياً خلال '+w}
+function sumHide(){sumOpen=false;sumStop();$('sum-modal').style.display='none';ovClosed('sum')}
+function sumBack(){sumHide()}
+function sumConfirm(){if(!sumOpen)return;sumHide();sendOrder()}
 function sendOrder(){
  if(!(window.KCloud&&KCloud.ok)){sendWA();return}
  if(!isOpen()){alert('المطعم مغلق حالياً - الطلب من 12 ظهراً حتى 2 فجراً');return}
