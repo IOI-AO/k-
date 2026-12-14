@@ -561,5 +561,7 @@ body.kc-away .top,body.kc-away .hero,body.kc-away #main-nav,body.kc-away #search
   window.KCloud.send = send;
   window.KCloud.openOrders = openOrders;
   window.KCloud.openAccount = openAccount;
+  window.KCloud.loggedIn = () => !!auth.currentUser;
+  window.KCloud.login = () => askLogin('سجّل دخولك عشان نبعت طلبك ونتابعه معاك.');
   window.KCloud.ok = true;
 }

@@ -450,6 +450,8 @@ function sumTick(){const left=Math.ceil((sumEnd-Date.now())/1000);
 function sumHide(){sumOpen=false;sumStop();$('sum-modal').style.display='none';ovClosed('sum')}
 function sumBack(){sumHide()}
 function sumConfirm(){if(!sumOpen)return;sumHide();sendOrder()}
+// لو العميل طلع من التطبيق أثناء العدّاد نلغي الإرسال التلقائي، عشان الطلب ما يتبعتش وهو مش شايف
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&sumOpen&&sumT)sumHide()});
 function sendOrder(){
  if(!(window.KCloud&&KCloud.ok)){sendWA();return}
  if(!isOpen()){alert('المطعم مغلق حالياً - الطلب من 12 ظهراً حتى 2 فجراً');return}
