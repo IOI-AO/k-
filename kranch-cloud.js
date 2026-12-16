@@ -78,6 +78,24 @@ async function start() {
 body.kc-tabs{padding-bottom:215px}
 body.kc-tabs #cart-bar-container{bottom:58px}
 body.kc-tabs #ck-toast{bottom:240px}
+.kc-tab-b[hidden]{display:none}
+.kc-cnt{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:#dc2626;color:#fff;font-size:.72rem;font-style:normal}
+.kc-seg{display:flex;gap:8px;margin-bottom:12px}
+.kc-seg button{flex:1;padding:10px;border-radius:12px;border:2px solid var(--line);background:var(--chip);color:var(--text);font:900 .92rem Cairo,sans-serif;cursor:pointer}
+.kc-seg button.on{background:#f97316;border-color:#f97316;color:#fff}
+.kc-mo{border:2px solid var(--line);border-radius:16px;padding:12px;margin-bottom:12px;background:var(--card)}
+.kc-mo.new{border-color:#dc2626;animation:kcnew 1.2s ease-in-out infinite}
+@keyframes kcnew{50%{box-shadow:0 0 0 6px rgba(220,38,38,.25)}}
+.kc-mo-top{display:flex;justify-content:space-between;align-items:center;font-weight:900;font-size:.85rem;color:var(--sub)}
+.kc-mo-name{font-weight:900;font-size:1.1rem;margin:6px 0}
+.kc-mo a.kc-tel{display:inline-block;margin:2px 0 2px 6px;padding:5px 12px;border-radius:20px;background:#16a34a;color:#fff;font-weight:900;font-size:.88rem;text-decoration:none;direction:ltr}
+.kc-mo-addr{font-weight:700;font-size:.92rem;margin:6px 0}
+.kc-mo-it{font-weight:700;font-size:.92rem;margin:6px 0;line-height:1.7}
+.kc-mo-it small{display:block;color:#dc2626}
+.kc-mo-act{display:flex;gap:8px;margin-top:10px}
+.kc-mo-act button{flex:1;border:none;border-radius:12px;padding:13px;font:900 1rem Cairo,sans-serif;color:#fff;background:#f97316;cursor:pointer}
+.kc-mo-act button.x{flex:0 0 auto;background:var(--chip);color:#dc2626;padding:13px 16px}
+@media(prefers-reduced-motion:reduce){.kc-mo.new{animation:none}}
 body.kc-away .top,body.kc-away .hero,body.kc-away #main-nav,body.kc-away #search-box,body.kc-away #sec-reorder,body.kc-away #sections,body.kc-away .footer,body.kc-away #closed-bar,body.kc-away #cart-bar-container{display:none!important}
 #kc-tabbar{position:fixed;bottom:0;left:0;right:0;height:58px;z-index:1150;display:flex;background:var(--card);border-top:2px solid #f97316}
 .kc-tab-b{flex:1;border:none;background:none;color:var(--sub);font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
@@ -153,7 +171,14 @@ body.kc-away .top,body.kc-away .hero,body.kc-away #main-nav,body.kc-away #search
     <button class="kc-btn sec" id="kc-logout" type="button" style="margin-bottom:10px">تسجيل الخروج</button>
   </div>
 </section>
+<section id="kc-page-manage" class="kc-page">
+  <div class="kc-pt">إدارة الطلبات</div>
+  <button class="kc-btn" id="kc-shift" type="button" style="margin-bottom:12px">🔔 ابدأ الوردية (تفعيل الصوت)</button>
+  <div class="kc-seg"><button class="on" id="kc-seg-cur" type="button">الطلبات الحالية</button><button id="kc-seg-done" type="button">المنتهية</button></div>
+  <div id="kc-mg-list"></div>
+</section>
 <nav id="kc-tabbar">
+  <button class="kc-tab-b" id="kc-tb-manage" data-p="manage" type="button" hidden><span>🛎️</span><b>الطلبات <i class="kc-cnt" id="kc-cnt" style="display:none">0</i></b></button>
   <button class="kc-tab-b on" data-p="menu" type="button"><span>🍽️</span><b>المنيو</b></button>
   <button class="kc-tab-b" data-p="orders" type="button"><span>🧾</span><b>طلباتي</b></button>
   <button class="kc-tab-b" data-p="account" type="button"><span>👤</span><b>حسابي</b></button>
@@ -176,6 +201,7 @@ body.kc-away .top,body.kc-away .hero,body.kc-away #main-nav,body.kc-away #search
 
   // ===== حالة =====
   let profile = null, mode = 'in', loginResolve = null, unsub = null;
+  let mgUnsub = null, mgSeg = 'cur', mgReady = false, mgRows = [], mgSeen = new Set(), mgRing = null, ac = null, wake = null, autoOpened = false;
 
   const ERR = {
     'auth/email-already-in-use': 'الإيميل ده مسجّل قبل كده، جرّب تدخل.',
@@ -273,6 +299,7 @@ body.kc-away .top,body.kc-away .hero,body.kc-away #main-nav,body.kc-away #search
       profile = snap.data();
       fillForm();
       renderWho();
+      applyRole();
     } catch (e) {
       console.error('KCloud profile:', e);
       if (typeof window.toast === 'function') window.toast('تعذّر حفظ بيانات الحساب (' + (e.code || 'error') + ')');
@@ -387,10 +414,12 @@ body.kc-away .top,body.kc-away .hero,body.kc-away #main-nav,body.kc-away #search
     document.body.classList.toggle('kc-away', p !== 'menu');
     $('kc-page-orders').classList.toggle('on', p === 'orders');
     $('kc-page-account').classList.toggle('on', p === 'account');
+    $('kc-page-manage').classList.toggle('on', p === 'manage');
     document.querySelectorAll('.kc-tab-b').forEach(b => b.classList.toggle('on', b.dataset.p === p));
     renderGate();
     if (p === 'orders') startOrders();
     if (p === 'account') { buildAreas(); fillAccount(); pmsg(''); amsg(''); }
+    if (p === 'manage') mgSegSet(mgSeg);
     window.scrollTo(0, p === 'menu' ? menuY : 0);
   }
   renderGate();
@@ -405,6 +434,7 @@ body.kc-away .top,body.kc-away .hero,body.kc-away #main-nav,body.kc-away #search
     } else {
       if (unsub) { unsub(); unsub = null; }
       renderWho();
+      applyRole();
     }
   });
 
@@ -425,7 +455,7 @@ body.kc-away .top,body.kc-away .hero,body.kc-away #main-nav,body.kc-away #search
     const s = ST[o.status] || ST.new;
     const pick = o.type === 'pick';
     let label = s[0];
-    if (o.status === 'ready') label = pick ? 'جاهز للاستلام من الفرع 🏪' : 'جاهز وفي انتظار الدليفري';
+    if (o.status === 'ready') label = pick ? 'جاهز للاستلام من الفرع 🏪' : 'جاهز وسيخرج للتوصيل الآن';
     const steps = pick ? 4 : 5;
     const n = ({ new: 1, preparing: 2, ready: 3, with_delivery: 4, delivered: steps })[o.status] || 0;
     const bar = Array.from({ length: steps }, (_, i) => '<i class="' + (i < n ? 'on' : '') + '"></i>').join('');
@@ -464,6 +494,142 @@ body.kc-away .top,body.kc-away .hero,body.kc-away #main-nav,body.kc-away #search
   }
   function openOrders() { showPage('orders'); }
   function openAccount() { showPage('account'); }
+
+  // ===== شاشة المدير (بتظهر لحساب مدير أو أدمن بس) =====
+  const isStaff = () => !!profile && (profile.role === 'manager' || profile.role === 'admin');
+  function applyRole() {
+    const staff = isStaff();
+    $('kc-tb-manage').hidden = !staff;
+    if (staff) {
+      mgStart();
+      if (profile.role === 'manager' && !autoOpened) { autoOpened = true; showPage('manage'); }
+    } else {
+      mgStop();
+      if (page === 'manage') showPage('menu');
+    }
+  }
+  function mgAction(o) {
+    if (o.status === 'new') return ['preparing', 'بدء التجهيز 👨‍🍳'];
+    if (o.status === 'preparing') return ['ready', 'الطلب جاهز'];
+    if (o.status === 'ready') return o.type === 'pick' ? ['delivered', 'تم التسليم للعميل ✅'] : ['with_delivery', 'خرج للتوصيل 🛵'];
+    if (o.status === 'with_delivery') return ['delivered', 'تم التسليم ✅'];
+    return null;
+  }
+  const tel = n => (n ? '<a class="kc-tel" href="tel:' + esc(n) + '">📞 ' + esc(n) + '</a>' : '');
+  function mgCard(o) {
+    const s = ST[o.status] || ST.new, act = mgAction(o), pick = o.type === 'pick';
+    const items = (o.items || []).map(i => '<div>' + esc(i.q + 'x ' + i.n) + (i.note ? '<small>ملاحظة: ' + esc(i.note) + '</small>' : '') + '</div>').join('');
+    const open = o.status !== 'delivered' && o.status !== 'cancelled';
+    return '<div class="kc-mo' + (o.status === 'new' ? ' new' : '') + '" data-id="' + esc(o.id) + '">' +
+      '<div class="kc-mo-top"><span>' + esc(fmt(o.createdAt)) + '</span><span class="kc-badge" style="background:' + s[1] + '">' + esc(s[0]) + '</span></div>' +
+      '<div class="kc-mo-name">' + esc(o.userName || '') + ' · ' + (pick ? 'استلام من الفرع 🏪' : 'توصيل 🛵') + '</div>' +
+      '<div>' + tel(o.phone) + tel(o.phone2) + '</div>' +
+      (pick ? '' : '<div class="kc-mo-addr">📍 ' + esc(o.area || '') + ' — ' + esc(o.addr || '') + '</div>') +
+      '<div class="kc-mo-it">' + items + '</div>' +
+      (o.notes ? '<div class="kc-mo-addr" style="color:#dc2626">ملاحظات: ' + esc(o.notes) + '</div>' : '') +
+      '<div class="kc-ord-tot" style="font-size:1.05rem">' + esc(o.total) + ' LE' + (o.discount ? ' <small>(بعد خصم ' + esc(o.discount) + ')</small>' : '') + '</div>' +
+      (open && act ? '<div class="kc-mo-act"><button type="button" data-st="' + act[0] + '">' + act[1] + '</button><button type="button" class="x" data-st="cancelled">إلغاء</button></div>' : '') +
+      '</div>';
+  }
+  function mgRender(rows) {
+    rows.sort((a, b) => (b.status === 'new') - (a.status === 'new'));
+    mgRows = rows;
+    const n = rows.filter(o => o.status === 'new').length, cnt = $('kc-cnt');
+    cnt.style.display = n ? 'inline-block' : 'none';
+    cnt.textContent = n;
+    if (page === 'manage' && mgSeg === 'cur') {
+      $('kc-mg-list').innerHTML = rows.length ? rows.map(mgCard).join('') : '<p class="kc-note">مفيش طلبات حالية.</p>';
+    }
+  }
+  function beep() {
+    if (ac) {
+      try {
+        [0, 0.35, 0.7].forEach(t => {
+          const o = ac.createOscillator(), g = ac.createGain(), at = ac.currentTime + t;
+          o.type = 'sine'; o.frequency.value = 880; o.connect(g); g.connect(ac.destination);
+          g.gain.setValueAtTime(0.0001, at);
+          g.gain.exponentialRampToValueAtTime(0.5, at + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, at + 0.28);
+          o.start(at); o.stop(at + 0.3);
+        });
+      } catch (e) {}
+    }
+    if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
+  }
+  // الاستماع للطلبات الحالية شغّال طول ما المدير داخل (من أي صفحة)، عشان الصوت والعدّاد يشتغلوا
+  function mgStart() {
+    if (mgUnsub) return;
+    mgReady = false; mgSeen = new Set();
+    const q = F.query(F.collection(db, 'orders'), F.where('status', 'in', ['new', 'preparing', 'ready', 'with_delivery']), F.limit(50));
+    mgUnsub = F.onSnapshot(q, snap => {
+      let fresh = 0;
+      snap.docChanges().forEach(ch => { if (ch.type === 'added' && mgReady && !mgSeen.has(ch.doc.id)) fresh++; });
+      snap.forEach(d => mgSeen.add(d.id));
+      if (!snap.metadata.fromCache) mgReady = true;
+      const rows = [];
+      snap.forEach(d => rows.push(Object.assign({ id: d.id }, d.data())));
+      mgRender(rows);
+      if (fresh) beep();
+    }, err => {
+      console.error('KCloud manager:', err);
+      if (page === 'manage') $('kc-mg-list').innerHTML = '<p class="kc-note">مش قادرين نحمّل الطلبات (' + esc(err.code || 'error') + ')</p>';
+    });
+    // تنبيه متكرر كل 20 ثانية طول ما فيه طلب جديد لسه ما اتفتحش
+    mgRing = setInterval(() => { if (mgRows.some(o => o.status === 'new')) beep(); }, 20000);
+  }
+  function mgStop() {
+    if (mgUnsub) { mgUnsub(); mgUnsub = null; }
+    if (mgRing) { clearInterval(mgRing); mgRing = null; }
+    mgRows = [];
+    $('kc-cnt').style.display = 'none';
+  }
+  async function mgDone() {
+    $('kc-mg-list').innerHTML = '<p class="kc-note">جاري التحميل...</p>';
+    try {
+      const snap = await F.getDocs(F.query(F.collection(db, 'orders'), F.where('status', 'in', ['delivered', 'cancelled']), F.limit(30)));
+      const rows = [];
+      snap.forEach(d => rows.push(Object.assign({ id: d.id }, d.data())));
+      $('kc-mg-list').innerHTML = rows.length ? rows.map(mgCard).join('') : '<p class="kc-note">مفيش طلبات منتهية.</p>';
+    } catch (e) {
+      console.error('KCloud done:', e);
+      $('kc-mg-list').innerHTML = '<p class="kc-note">مش قادرين نحمّل الطلبات (' + esc(e.code || 'error') + ')</p>';
+    }
+  }
+  function mgSegSet(s) {
+    mgSeg = s;
+    $('kc-seg-cur').classList.toggle('on', s === 'cur');
+    $('kc-seg-done').classList.toggle('on', s === 'done');
+    if (s === 'cur') mgRender(mgRows); else mgDone();
+  }
+  async function mgSet(id, st) {
+    try {
+      await F.updateDoc(F.doc(db, 'orders', id), { status: st, updatedAt: F.serverTimestamp() });
+      return true;
+    } catch (e) {
+      console.error('KCloud status:', e);
+      alert('مقدرناش نحدّث حالة الطلب (' + (e.code || 'error') + ')');
+      return false;
+    }
+  }
+  $('kc-seg-cur').onclick = () => mgSegSet('cur');
+  $('kc-seg-done').onclick = () => mgSegSet('done');
+  $('kc-mg-list').addEventListener('click', e => {
+    const b = e.target.closest ? e.target.closest('button[data-st]') : null;
+    const card = b && b.closest('.kc-mo');
+    if (!b || !card) return;
+    if (b.dataset.st === 'cancelled' && !confirm('تأكيد إلغاء الطلب؟')) return;
+    b.disabled = true;
+    mgSet(card.dataset.id, b.dataset.st).then(ok => { if (!ok) b.disabled = false; });
+  });
+  $('kc-shift').onclick = async () => {
+    try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') await ac.resume(); } catch (e) {}
+    try { if (navigator.wakeLock) wake = await navigator.wakeLock.request('screen'); } catch (e) {}
+    beep();
+    $('kc-shift').textContent = '✅ الوردية شغّالة: الصوت مفعّل والشاشة صاحية';
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && wake && navigator.wakeLock) navigator.wakeLock.request('screen').then(w => { wake = w; }).catch(() => {});
+  });
 
   // ===== إرسال الطلب =====
   function newId(uid) {
