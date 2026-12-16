@@ -75,10 +75,21 @@ async function start() {
 .kc-lb{display:block;font-weight:700;font-size:.82rem;color:var(--sub);margin:0 2px 4px}
 .kc-card textarea,.kc-page textarea{height:80px;resize:none}
 .kc-card input[readonly],.kc-page input[readonly]{opacity:.7}
-body.kc-tabs{padding-bottom:215px}
-body.kc-tabs #cart-bar-container{bottom:58px}
-body.kc-tabs #ck-toast{bottom:240px}
+body.kc-hastabs{padding-bottom:215px}
+body.kc-hastabs #cart-bar-container{bottom:58px}
+body.kc-hastabs #ck-toast{bottom:240px}
 .kc-tab-b[hidden]{display:none}
+.kc-prof{text-align:center}
+.kc-av{width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,#fb923c,#ea580c);color:#fff;font-weight:900;font-size:2.2rem;display:flex;align-items:center;justify-content:center;margin:4px auto 10px;box-shadow:0 6px 16px rgba(234,88,12,.35)}
+.kc-pn{font-weight:900;font-size:1.3rem}
+.kc-pe{color:var(--sub);font-weight:700;font-size:.85rem;word-break:break-all;margin-top:2px}
+.kc-rowh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.kc-rowh b{color:#ea580c;font-size:1.05rem}
+.kc-edit{border:none;background:var(--chip);color:var(--text);font:900 .82rem Cairo,sans-serif;padding:7px 14px;border-radius:20px;cursor:pointer}
+.kc-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-weight:700;font-size:.92rem}
+.kc-row span{color:var(--sub);flex:0 0 auto}
+.kc-row b{text-align:left;word-break:break-word}
+.kc-row b.empty{color:var(--sub)}
 .kc-cnt{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:#dc2626;color:#fff;font-size:.72rem;font-style:normal}
 .kc-seg{display:flex;gap:8px;margin-bottom:12px}
 .kc-seg button{flex:1;padding:10px;border-radius:12px;border:2px solid var(--line);background:var(--chip);color:var(--text);font:900 .92rem Cairo,sans-serif;cursor:pointer}
@@ -152,21 +163,23 @@ body.kc-away .top,body.kc-away .hero,body.kc-away #main-nav,body.kc-away #search
   <div class="kc-pt">حسابي</div>
   <div id="kc-acc-guest" class="card kc-guest"><p>سجّل دخولك عشان تشوف بياناتك وتحفظ عنوانك.</p><button class="kc-btn" type="button" data-login>تسجيل الدخول / حساب جديد</button></div>
   <div id="kc-acc-body">
-    <div class="card">
-      <div class="kc-who" id="kc-role"></div>
-      <label class="kc-lb">الاسم</label><input id="kc-p-name" autocomplete="name">
-      <label class="kc-lb">الإيميل</label><input id="kc-p-email" readonly dir="ltr">
-      <label class="kc-lb">رقم الموبايل</label><input id="kc-p-phone" type="tel" inputmode="numeric" maxlength="11" dir="ltr">
-      <label class="kc-lb">رقم إضافي (اختياري) — نتواصل معاك عليه لو موبايلك مقفول</label><input id="kc-p-phone2" type="tel" inputmode="numeric" maxlength="11" dir="ltr">
-      <div class="kc-msg" id="kc-p-msg"></div>
-      <button class="kc-btn" id="kc-p-save" type="button">حفظ البيانات</button>
+    <div class="card kc-prof">
+      <div class="kc-av" id="kc-av">؟</div>
+      <div class="kc-pn" id="kc-pn"></div>
+      <div class="kc-pe" id="kc-pe"></div>
+      <div class="kc-who" id="kc-role" style="margin:6px 0 0"></div>
     </div>
     <div class="card">
-      <div class="kc-sec first">عنواني المحفوظ</div>
-      <select id="kc-a-area"></select>
-      <textarea id="kc-a-addr" placeholder="العنوان بالتفصيل"></textarea>
-      <div class="kc-msg" id="kc-a-msg"></div>
-      <button class="kc-btn" id="kc-a-save" type="button">حفظ العنوان</button>
+      <div class="kc-rowh"><b>بياناتي</b><button class="kc-edit" id="kc-ed-p" type="button">✏️ تعديل</button></div>
+      <div class="kc-row"><span>الاسم</span><b id="kc-v-name"></b></div>
+      <div class="kc-row"><span>الإيميل</span><b id="kc-v-email" dir="ltr"></b></div>
+      <div class="kc-row"><span>رقم الموبايل</span><b id="kc-v-phone" dir="ltr"></b></div>
+      <div class="kc-row"><span>رقم إضافي</span><b id="kc-v-phone2" dir="ltr"></b></div>
+    </div>
+    <div class="card">
+      <div class="kc-rowh"><b>عنواني المحفوظ</b><button class="kc-edit" id="kc-ed-a" type="button">✏️ تعديل</button></div>
+      <div class="kc-row"><span>المنطقة</span><b id="kc-v-area"></b></div>
+      <div class="kc-row"><span>العنوان</span><b id="kc-v-addr"></b></div>
     </div>
     <button class="kc-btn sec" id="kc-logout" type="button" style="margin-bottom:10px">تسجيل الخروج</button>
   </div>
@@ -183,6 +196,25 @@ body.kc-away .top,body.kc-away .hero,body.kc-away #main-nav,body.kc-away #search
   <button class="kc-tab-b" data-p="orders" type="button"><span>🧾</span><b>طلباتي</b></button>
   <button class="kc-tab-b" data-p="account" type="button"><span>👤</span><b>حسابي</b></button>
 </nav>
+<div id="kc-ed-pm" class="kc-ov"><div class="kc-card">
+  <button class="kc-x" id="kc-ed-px" type="button">✕</button>
+  <div class="kc-h">تعديل بياناتي</div>
+  <label class="kc-lb">الاسم</label><input id="kc-p-name" autocomplete="name">
+  <label class="kc-lb">رقم الموبايل</label><input id="kc-p-phone" type="tel" inputmode="numeric" maxlength="11" dir="ltr">
+  <label class="kc-lb">رقم إضافي (اختياري) — نتواصل معاك عليه لو موبايلك مقفول</label><input id="kc-p-phone2" type="tel" inputmode="numeric" maxlength="11" dir="ltr">
+  <div class="kc-msg" id="kc-p-msg"></div>
+  <button class="kc-btn" id="kc-p-save" type="button">حفظ</button>
+  <button class="kc-btn sec" id="kc-p-cancel" type="button">إلغاء</button>
+</div></div>
+<div id="kc-ed-am" class="kc-ov"><div class="kc-card">
+  <button class="kc-x" id="kc-ed-ax" type="button">✕</button>
+  <div class="kc-h">تعديل عنواني المحفوظ</div>
+  <label class="kc-lb">المنطقة</label><select id="kc-a-area"></select>
+  <label class="kc-lb">العنوان بالتفصيل</label><textarea id="kc-a-addr" placeholder="العنوان بالتفصيل"></textarea>
+  <div class="kc-msg" id="kc-a-msg"></div>
+  <button class="kc-btn" id="kc-a-save" type="button">حفظ</button>
+  <button class="kc-btn sec" id="kc-a-cancel" type="button">إلغاء</button>
+</div></div>
 <div id="kc-fb" class="kc-ov"><div class="kc-card">
   <div class="kc-h" id="kc-fb-h"></div>
   <p class="kc-note" id="kc-fb-t"></p>
@@ -191,7 +223,7 @@ body.kc-away .top,body.kc-away .hero,body.kc-away #main-nav,body.kc-away #search
   <button class="kc-btn sec" id="kc-fb-x" type="button">إغلاق</button>
 </div></div>`;
   document.body.appendChild(holder);
-  document.body.classList.add('kc-tabs');
+  document.body.classList.add('kc-hastabs');
   // خانة "حفظ العنوان" تحت خانة العنوان في شاشة مراجعة الطلب
   const ta = document.getElementById('user-addr');
   const aSel = document.getElementById('user-area');
@@ -326,17 +358,29 @@ body.kc-away .top,body.kc-away .hero,body.kc-away #main-nav,body.kc-away #search
   function fillAccount() {
     const u = auth.currentUser;
     if (!u) return;
-    $('kc-p-email').value = u.email || '';
-    if (!profile) return;
-    $('kc-p-name').value = profile.name || '';
-    $('kc-p-phone').value = profile.phone || '';
-    $('kc-p-phone2').value = profile.phone2 || '';
-    $('kc-a-addr').value = profile.addr || '';
+    const p = profile || {};
+    const name = String(p.name || '').trim();
+    $('kc-av').textContent = (name[0] || (u.email || '?')[0] || '?').toUpperCase();
+    $('kc-pn').textContent = name || 'حسابي';
+    $('kc-pe').textContent = u.email || '';
+    $('kc-role').textContent = ROLE[p.role] ? 'دورك: ' + ROLE[p.role] : '';
+    const v = (id, t) => { const e = $(id); e.textContent = t || 'غير مضاف'; e.classList.toggle('empty', !t); };
+    v('kc-v-name', p.name); v('kc-v-email', u.email); v('kc-v-phone', p.phone); v('kc-v-phone2', p.phone2);
+    v('kc-v-area', p.area); v('kc-v-addr', p.addr);
+    // نفس القيم داخل نوافذ التعديل
+    $('kc-p-name').value = p.name || '';
+    $('kc-p-phone').value = p.phone || '';
+    $('kc-p-phone2').value = p.phone2 || '';
+    $('kc-a-addr').value = p.addr || '';
     const sel = $('kc-a-area');
-    sel.value = profile.area || '';
+    sel.value = p.area || '';
     if (sel.selectedIndex < 0) sel.value = '';
-    $('kc-role').textContent = ROLE[profile.role] ? 'دورك: ' + ROLE[profile.role] : '';
   }
+  function openEdit(which) {
+    buildAreas(); fillAccount(); pmsg(''); amsg('');
+    $(which === 'p' ? 'kc-ed-pm' : 'kc-ed-am').classList.add('open');
+  }
+  function closeEdit() { $('kc-ed-pm').classList.remove('open'); $('kc-ed-am').classList.remove('open'); }
   function buildAreas() {
     const src = document.getElementById('user-area'), sel = $('kc-a-area');
     if (!src || sel.options.length) return;
@@ -372,8 +416,10 @@ body.kc-away .top,body.kc-away .hero,body.kc-away #main-nav,body.kc-away #search
     try {
       await F.updateDoc(F.doc(db, 'users', auth.currentUser.uid), { name, phone, phone2 });
       profile = Object.assign({}, profile, { name, phone, phone2 });
-      pmsg('تم حفظ بياناتك ✅', true);
       fillForm(true);
+      fillAccount();
+      closeEdit();
+      if (typeof window.toast === 'function') window.toast('تم حفظ بياناتك ✅');
     } catch (e) {
       console.error('KCloud saveProfile:', e);
       pmsg('مقدرناش نحفظ بياناتك (' + (e.code || 'error') + ')');
@@ -388,9 +434,11 @@ body.kc-away .top,body.kc-away .hero,body.kc-away #main-nav,body.kc-away #search
     try {
       await F.updateDoc(F.doc(db, 'users', auth.currentUser.uid), { area, addr });
       profile = Object.assign({}, profile, { area, addr });
-      amsg('تم حفظ العنوان ✅', true);
       fillForm(true);
       syncAddrRow();
+      fillAccount();
+      closeEdit();
+      if (typeof window.toast === 'function') window.toast('تم حفظ العنوان ✅');
     } catch (e) {
       console.error('KCloud saveAddress:', e);
       amsg('مقدرناش نحفظ العنوان (' + (e.code || 'error') + ')');
@@ -710,6 +758,9 @@ body.kc-away .top,body.kc-away .hero,body.kc-away #main-nav,body.kc-away #search
   document.querySelectorAll('.kc-tab-b').forEach(b => { b.onclick = () => showPage(b.dataset.p); });
   document.querySelectorAll('[data-login]').forEach(b => { b.onclick = () => openAuth(''); });
   $('kc-p-save').onclick = saveProfile;
+  $('kc-ed-p').onclick = () => openEdit('p');
+  $('kc-ed-a').onclick = () => openEdit('a');
+  ['kc-ed-px', 'kc-p-cancel', 'kc-ed-ax', 'kc-a-cancel'].forEach(id => { $(id).onclick = closeEdit; });
   $('kc-a-save').onclick = saveAddress;
   $('kc-eye').onclick = () => {
     const i = $('kc-pass'), show = i.type === 'password';
