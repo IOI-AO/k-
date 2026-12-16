@@ -1,5 +1,5 @@
- // غيّر VERSION لما تعدّل sw.js أو الأيقونات أو صورة 117287.jpg. المنيو نفسه (index.html) بيتحدّث لوحده من النت.
-const VERSION = 'kranch-v13';
+// غيّر VERSION لما تعدّل sw.js أو الأيقونات أو صورة 117287.jpg. المنيو نفسه (index.html) بيتحدّث لوحده من النت.
+const VERSION = 'kranch-v15';
 // صور الأصناف والخطوط: بتفضل متخزنة ومش بتتمسح لما VERSION يتغيّر.
 // لو غيّرت صورة صنف بنفس الاسم، غيّر الرقم هنا (kranch-assets-v2) أو سمّيها باسم جديد.
 const ASSETS = 'kranch-assets-v1';
@@ -55,6 +55,15 @@ self.addEventListener('fetch', e => {
     return;
   }
  
+  // ملفات الموقع نفسها (js / json): الأحدث من النت الأول، ولو مفيش نت من الكاش
+  // (عشان أي تعديل في kranch-cloud.js يظهر من أول زيارة مش بعد زيارة تانية)
+  if (url.origin === location.origin && /\.(js|json)$/.test(url.pathname)) {
+    e.respondWith(
+      fetch(req).then(res => store(req, res)).catch(() => caches.match(req))
+    );
+    return;
+  }
+
   // باقي الحاجات (خطوط...): من الكاش الأول، وبتتحدّث في الخلفية
   e.respondWith(
     caches.match(req).then(cached => {
